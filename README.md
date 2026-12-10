@@ -1,59 +1,93 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Sistema de Gestión de Servicio Social
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplicación web en **Laravel 12** para administrar el servicio social universitario. Los profesores asignan actividades, los alumnos registran sus horas con entrada y salida, y el profesor revisa y aprueba cada actividad. El alumno ve su avance hacia la meta de **480 horas**.
 
-## About Laravel
+> Proyecto personal desarrollado por Luis Alberto Galeana Vargas.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Funcionalidades por rol
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+El inicio de sesión redirige a cada usuario a su panel según su rol.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+**Administrador**
+- Alta, edición y baja de profesores
+- Gestión de dependencias, a las que pertenece cada profesor
 
-## Learning Laravel
+**Profesor**
+- Registro de alumnos y de servicios sociales
+- Inscripción de alumnos a un servicio como *Regular* o *Adelantando*
+- Creación de actividades **individuales** (para un alumno) o **grupales** (para todo el servicio)
+- Revisión de actividades: aprobar o rechazar la actividad, o rechazar un registro de horas específico
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+**Alumno**
+- Lista de actividades ordenadas por fecha límite
+- Registro de horas con **check-in / check-out** por actividad
+- Envío de la actividad a revisión, con opción de cancelar el envío
+- Barra de progreso con las horas aprobadas contra la meta de 480 horas
+- Reporte con el listado de sus actividades aprobadas
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Flujo de una actividad
 
-## Laravel Sponsors
+```mermaid
+stateDiagram-v2
+    [*] --> Activa
+    Activa --> EnRevision: el alumno la envía a revisión
+    EnRevision --> Activa: el alumno cancela la revisión
+    EnRevision --> Aprobada: el profesor aprueba
+    EnRevision --> Rechazada: el profesor rechaza
+```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## Modelo de datos
 
-### Premium Partners
+```mermaid
+erDiagram
+    USUARIOS ||--o{ SERVICIOS : "imparte (profesor)"
+    USUARIOS ||--o{ ALUMNO_SERVICIO : "se inscribe (alumno)"
+    USUARIOS }o--o| DEPENDENCIAS : "pertenece (profesor)"
+    SERVICIOS ||--o{ ALUMNO_SERVICIO : tiene
+    SERVICIOS ||--o{ PERIODOS : tiene
+    SERVICIOS ||--o{ ACTIVIDADES : contiene
+    ALUMNO_SERVICIO |o--o{ ACTIVIDADES : "asignada (si es individual)"
+    ACTIVIDADES ||--o{ HORAS : registra
+    ALUMNO_SERVICIO ||--o{ HORAS : registra
+```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+Decisiones de diseño:
+- **Una sola tabla de usuarios con rol** (`Admin`, `Profesor`, `Alumno`), con llaves foráneas para relacionar a cada alumno con su profesor y a cada profesor con su dependencia.
+- **Actividades grupales:** cuando `id_alumno_servicio` es `NULL`, la actividad aplica a todo el servicio, y la tabla `horas` guarda qué alumno registró cada intervalo.
+- **Restricción única** en `alumno_servicio (id_alumno, id_servicio)`, para que un alumno no se inscriba dos veces al mismo servicio.
+- **Cálculo de horas en minutos** con Carbon, sumando cada intervalo de entrada y salida, para evitar errores de redondeo.
+- El esquema creció con **migraciones incrementales**. Por ejemplo, el estado `En Revisión` se agregó después, sin recrear tablas.
 
-## Contributing
+## Tecnologías
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+PHP 8.2 · Laravel 12 · Eloquent ORM · Blade · MySQL · Carbon
 
-## Code of Conduct
+## Instalación local
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Requisitos: PHP 8.2+, Composer y MySQL (por ejemplo, con XAMPP).
 
-## Security Vulnerabilities
+```bash
+git clone https://github.com/LuisGaleana9/Gestion-de-servicio-social-.git
+cd Gestion-de-servicio-social-
+composer install
+cp .env.example .env        # configura DB_DATABASE, DB_USERNAME y DB_PASSWORD
+php artisan key:generate
+php artisan migrate
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Crea el primer administrador desde Tinker:
 
-## License
+```bash
+php artisan tinker
+>>> App\Models\Usuario::create(['nombre' => 'Admin', 'apellidos_p' => 'Sistema', 'matricula' => 'ADMIN01', 'email' => 'admin@ejemplo.com', 'password' => bcrypt('cambia-esta-clave'), 'rol' => 'Admin']);
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Levanta el servidor con `php artisan serve` y entra a `http://localhost:8000`.
+
+## Próximos pasos
+
+- [ ] Middleware de autorización por rol en las rutas de administrador y profesor
+- [ ] Exportar el reporte del alumno a PDF
+- [ ] Seeder con usuarios de ejemplo para cada rol
+- [ ] Pruebas automatizadas de los flujos de check-in, revisión y aprobación
+- [ ] Capturas de pantalla en este README
