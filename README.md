@@ -58,9 +58,46 @@ Decisiones de diseño:
 - **Cálculo de horas en minutos** con Carbon, sumando cada intervalo de entrada y salida, para evitar errores de redondeo.
 - El esquema creció con **migraciones incrementales**. Por ejemplo, el estado `En Revisión` se agregó después, sin recrear tablas.
 
+## Seguridad
+
+El proyecto corrige una vulnerabilidad de **control de acceso roto** ([OWASP A01](https://owasp.org/Top10/A01_2021-Broken_Access_Control/)): antes, cualquier usuario con sesión iniciada podía entrar a las rutas de otro rol, por ejemplo un alumno creando profesores en `/admin/profesores`.
+
+**Control de acceso por rol.** El middleware `EnsureRole` (`app/Http/Middleware/EnsureRole.php`, alias `role`) recibe uno o más roles y responde **403** si el usuario no tiene ninguno. Las rutas se agrupan por panel, así que cada ruta nueva hereda la protección de su grupo:
+
+| Grupo | Middleware |
+|---|---|
+| `/admin/*` | `auth`, `role:Admin` |
+| `/profesor/*` | `auth`, `role:Profesor` |
+| `/usuario`, `/alumno/*` | `auth`, `role:Alumno` |
+
+**Verificación de propiedad (IDOR).** El rol no basta: dos alumnos tienen el mismo rol. Cada controlador filtra por el usuario autenticado. Un alumno solo accede a actividades de sus propias inscripciones (403 si no) y un profesor solo a sus servicios, alumnos y actividades (404, para no revelar si el recurso existe).
+
+**Cabeceras de seguridad.** El middleware `SecurityHeaders` se aplica a todas las rutas web:
+- `Content-Security-Policy` con un **nonce por petición** para los scripts inline, sin `'unsafe-inline'` en `script-src`. Las confirmaciones de borrado usan `data-confirm` y un script externo en lugar de `onsubmit` inline. En estilos se permite `'unsafe-inline'` por los atributos `style` de las vistas.
+- `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` y `Strict-Transport-Security` (solo en HTTPS).
+- No se envía `X-XSS-Protection`, que está obsoleta.
+
+**Tests.** Cada punto anterior tiene pruebas automatizadas: acceso entre roles, IDOR entre usuarios del mismo rol y cabeceras (incluido que el nonce del HTML coincida con el de la CSP).
+
+## Pruebas
+
+Las pruebas usan PHPUnit con una base SQLite en memoria (configurada en `phpunit.xml`), así que no necesitan MySQL ni tocan tus datos.
+
+```bash
+php artisan test
+```
+
+| Archivo | Qué verifica |
+|---|---|
+| `tests/Feature/AccesoPorRolTest.php` | Ningún rol entra al panel de otro; cada rol entra al suyo |
+| `tests/Feature/EnsureRoleMiddlewareTest.php` | El middleware con uno y con varios roles |
+| `tests/Feature/VerificacionPropiedadTest.php` | Un alumno no toca actividades de otro; un profesor no edita servicios de otro |
+| `tests/Feature/SecurityHeadersTest.php` | Cabeceras de seguridad, CSP y nonce |
+| `tests/Feature/UsuariosDemoSeederTest.php` | El seeder de usuarios de ejemplo |
+
 ## Tecnologías
 
-PHP 8.2 · Laravel 12 · Eloquent ORM · Blade · MySQL · Carbon
+PHP 8.2 · Laravel 12 · Eloquent ORM · Blade · MySQL · Carbon · PHPUnit
 
 ## Instalación local
 
@@ -75,7 +112,13 @@ php artisan key:generate
 php artisan migrate
 ```
 
-Crea el primer administrador desde Tinker:
+Para desarrollo, carga un usuario de ejemplo por rol (`admin@ejemplo.com`, `profesor@ejemplo.com` y `alumno@ejemplo.com`, todos con contraseña `password`). El seeder no hace nada en producción:
+
+```bash
+php artisan db:seed
+```
+
+En producción, crea el primer administrador desde Tinker:
 
 ```bash
 php artisan tinker
@@ -86,8 +129,8 @@ Levanta el servidor con `php artisan serve` y entra a `http://localhost:8000`.
 
 ## Próximos pasos
 
-- [ ] Middleware de autorización por rol en las rutas de administrador y profesor
+- [x] Middleware de autorización por rol en las rutas de administrador y profesor
 - [ ] Exportar el reporte del alumno a PDF
-- [ ] Seeder con usuarios de ejemplo para cada rol
+- [x] Seeder con usuarios de ejemplo para cada rol
 - [ ] Pruebas automatizadas de los flujos de check-in, revisión y aprobación
 - [ ] Capturas de pantalla en este README

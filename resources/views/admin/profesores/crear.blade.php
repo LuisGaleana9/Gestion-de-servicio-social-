@@ -69,7 +69,7 @@
         <button type="submit">Guardar</button>
     </form>
 
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         (function() {
             const toggle = document.getElementById('toggle_nueva_dep');
             const input = document.getElementById('input_nueva_dep');

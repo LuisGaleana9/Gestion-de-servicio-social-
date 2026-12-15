@@ -61,7 +61,7 @@
         </form>
     </div>
 
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         (function () {
             const alumnosPorServicio = @json($alumnosPorServicio);
             const servicioSelect = document.getElementById('id_servicio');

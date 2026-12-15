@@ -62,7 +62,7 @@
                                                 <td>{{ $h->hora_final ?? 'Abierto' }}</td>
                                                 <td>{{ intdiv($minutosRegistro, 60) }}h {{ $minutosRegistro % 60 }}m</td>
                                                 <td>
-                                                    <form method="POST" action="{{ route('profesor.revisiones.horas.rechazar', $h->id_horas) }}" onsubmit="return confirm('¿Seguro que deseas rechazar y eliminar este registro de horas?');">
+                                                    <form method="POST" action="{{ route('profesor.revisiones.horas.rechazar', $h->id_horas) }}" data-confirm="¿Seguro que deseas rechazar y eliminar este registro de horas?">
                                                         @csrf
                                                         @method('DELETE')
                                                         <button type="submit" class="btn btn-danger">Rechazar registro</button>

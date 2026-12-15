@@ -45,7 +45,7 @@
                             <td>
                                 <div class="actions">
                                     <a class="btn btn-secondary" href="{{ route('profesor.actividades.edit', $a->id_actividad) }}">Editar</a>
-                                    <form action="{{ route('profesor.actividades.destroy', $a->id_actividad) }}" method="POST" onsubmit="return confirm('¿Eliminar actividad?');">
+                                    <form action="{{ route('profesor.actividades.destroy', $a->id_actividad) }}" method="POST" data-confirm="¿Eliminar actividad?">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-danger">Eliminar</button>

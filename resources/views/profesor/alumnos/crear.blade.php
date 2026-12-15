@@ -79,7 +79,7 @@
         </div>
     </form>
 
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         (function () {
             const matricula = document.getElementById('matricula');
             const preview = document.getElementById('email_preview');

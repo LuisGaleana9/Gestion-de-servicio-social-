@@ -6,7 +6,7 @@
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
         <p>Edite los datos del servicio o elimínelo si es necesario.</p>
         
-        <form action="{{ route('servicios.destroy', $servicio->id_servicio) }}" method="POST" onsubmit="return confirm('¿Está seguro de que desea eliminar este servicio?');">
+        <form action="{{ route('servicios.destroy', $servicio->id_servicio) }}" method="POST" data-confirm="¿Está seguro de que desea eliminar este servicio?">
             @csrf
             @method('DELETE')
             <button type="submit" class="btn btn-danger">Eliminar Servicio</button>

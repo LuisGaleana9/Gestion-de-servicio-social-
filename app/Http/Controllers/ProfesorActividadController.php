@@ -8,6 +8,7 @@ use App\Models\AlumnoServicio;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 use Carbon\Carbon;
 
 class ProfesorActividadController extends Controller
@@ -27,6 +28,21 @@ class ProfesorActividadController extends Controller
             }
             return $carry;
         }, 0.0);
+    }
+
+    // Regla: la inscripcion debe pertenecer al servicio indicado (y por lo tanto al profesor).
+    // Mismo mensaje si no existe o si es ajena, para no revelar que ids existen.
+    private function reglaInscripcionDelServicio($idServicio): array
+    {
+        return [
+            'required',
+            Rule::exists('alumno_servicio', 'id')->where('id_servicio', $idServicio),
+        ];
+    }
+
+    private function mensajesInscripcion(): array
+    {
+        return ['id_alumno_servicio.exists' => 'El alumno seleccionado no está inscrito en este servicio.'];
     }
 
     // Listar actividades del profesor
@@ -71,12 +87,17 @@ class ProfesorActividadController extends Controller
             'actividad' => 'required|string|max:500',
             'comentarios' => 'nullable|string|max:1000',
             'fecha_limite' => 'required|date',
-            'id_alumno_servicio' => 'required|exists:alumno_servicio,id',
         ]);
 
+        // Primero se verifica que el servicio sea del profesor...
         $servicio = Servicio::where('id_servicio', $request->id_servicio)
             ->where('id_profesor', Auth::id())
             ->firstOrFail();
+
+        // ...y despues que la inscripcion pertenezca a ese servicio.
+        $request->validate([
+            'id_alumno_servicio' => $this->reglaInscripcionDelServicio($servicio->id_servicio),
+        ], $this->mensajesInscripcion());
 
         $data = [
             'id_servicio' => $servicio->id_servicio,
@@ -120,8 +141,8 @@ class ProfesorActividadController extends Controller
             'actividad' => 'required|string|max:500',
             'comentarios' => 'nullable|string|max:1000',
             'fecha_limite' => 'required|date',
-            'id_alumno_servicio' => 'required|exists:alumno_servicio,id',
-        ]);
+            'id_alumno_servicio' => $this->reglaInscripcionDelServicio($actividad->id_servicio),
+        ], $this->mensajesInscripcion());
 
         $actividad->update([
             'actividad' => $request->actividad,

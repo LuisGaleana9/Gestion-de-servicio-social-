@@ -58,6 +58,7 @@
 
     </div>
 
+    <script src="{{ asset('js/confirmar.js') }}"></script>
 </body>
 
 </html>
